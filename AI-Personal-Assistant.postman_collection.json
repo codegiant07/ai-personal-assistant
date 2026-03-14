@@ -1,0 +1,257 @@
+{
+  "info": {
+    "name": "AI Personal Assistant - Maya",
+    "description": "Postman collection for the AI Personal Assistant backend API.\n\n**Base URL:** http://localhost:3001\n\n**Endpoints:**\n- POST /chat — Send a text message, get an AI reply\n- POST /transcribe — Upload audio file, get transcribed text\n\n**Prerequisites:**\n- Backend server running (`node server/index.js`)\n- GROQ_API_KEY set in `.env`",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:3001",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Chat",
+      "item": [
+        {
+          "name": "Send Message",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"Hello Maya, how are you?\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/chat",
+              "host": ["{{base_url}}"],
+              "path": ["chat"]
+            },
+            "description": "Send a text message to Maya (AI assistant). The backend forwards it to Groq Llama 3.3 70B and returns the AI reply.\n\n**Request Body:**\n```json\n{\n  \"message\": \"Hello Maya, how are you?\"\n}\n```\n\n**Response:**\n```json\n{\n  \"reply\": \"Hey! I'm doing great, thanks for asking! How about you?\"\n}\n```"
+          },
+          "response": [
+            {
+              "name": "Success",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"reply\": \"Hey! I'm doing great, thanks for asking! How about you?\"\n}"
+            },
+            {
+              "name": "Missing Message",
+              "status": "Bad Request",
+              "code": 400,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": \"Message is required\"\n}"
+            },
+            {
+              "name": "Server Error",
+              "status": "Internal Server Error",
+              "code": 500,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": \"Something went wrong. Please try again.\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Send Message - Ask a Question",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"What is the capital of France?\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/chat",
+              "host": ["{{base_url}}"],
+              "path": ["chat"]
+            },
+            "description": "Ask Maya a factual question."
+          },
+          "response": []
+        },
+        {
+          "name": "Send Message - Empty (Error)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/chat",
+              "host": ["{{base_url}}"],
+              "path": ["chat"]
+            },
+            "description": "Test error handling: send an empty message. Expected: 400 Bad Request."
+          },
+          "response": []
+        },
+        {
+          "name": "Send Message - No Body (Error)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            },
+            "url": {
+              "raw": "{{base_url}}/chat",
+              "host": ["{{base_url}}"],
+              "path": ["chat"]
+            },
+            "description": "Test error handling: send request without message field. Expected: 400 Bad Request."
+          },
+          "response": []
+        }
+      ],
+      "description": "Chat endpoints — send text messages to Maya and receive AI-generated replies powered by Groq Llama 3.3 70B."
+    },
+    {
+      "name": "Transcribe",
+      "item": [
+        {
+          "name": "Transcribe Audio",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "audio",
+                  "type": "file",
+                  "src": "",
+                  "description": "Audio file to transcribe (WebM, MP3, WAV, etc.). Select a file from your computer."
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/transcribe",
+              "host": ["{{base_url}}"],
+              "path": ["transcribe"]
+            },
+            "description": "Upload an audio file to transcribe speech to text. The backend sends the audio to Groq Whisper (whisper-large-v3) for transcription.\n\n**Request:** `multipart/form-data` with field `audio` containing the audio file.\n\nSupported formats: WebM, MP3, WAV, M4A, OGG, FLAC\n\n**Response:**\n```json\n{\n  \"text\": \"Hello Maya how are you\"\n}\n```\n\n**How to test:**\n1. Click on the `audio` field under Body → form-data\n2. Change type to \"File\" (dropdown on the right)\n3. Select an audio file from your computer\n4. Click Send"
+          },
+          "response": [
+            {
+              "name": "Success",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"text\": \"Hello Maya how are you\"\n}"
+            },
+            {
+              "name": "No Audio File",
+              "status": "Bad Request",
+              "code": 400,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": \"No audio file provided\"\n}"
+            },
+            {
+              "name": "Transcription Failed",
+              "status": "Internal Server Error",
+              "code": 500,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": \"Transcription failed. Please try again.\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Transcribe Audio - No File (Error)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": []
+            },
+            "url": {
+              "raw": "{{base_url}}/transcribe",
+              "host": ["{{base_url}}"],
+              "path": ["transcribe"]
+            },
+            "description": "Test error handling: send request without audio file. Expected: 400 Bad Request."
+          },
+          "response": []
+        }
+      ],
+      "description": "Transcription endpoints — upload audio files to convert speech to text using Groq Whisper (whisper-large-v3)."
+    },
+    {
+      "name": "Health Check",
+      "item": [
+        {
+          "name": "Server Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/",
+              "host": ["{{base_url}}"],
+              "path": [""]
+            },
+            "description": "Quick check to verify the server is running. Note: There is no dedicated health endpoint, so this may return a 404 — but a response confirms the server is up."
+          },
+          "response": []
+        }
+      ],
+      "description": "Basic connectivity check."
+    }
+  ]
+}
