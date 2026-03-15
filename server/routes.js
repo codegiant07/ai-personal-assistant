@@ -15,13 +15,13 @@ const upload = multer({ dest: uploadDir });
 
 router.post("/chat", async (req, res) => {
   try {
-    const { message } = req.body;
+    const { message, history } = req.body;
 
     if (!message) {
       return res.status(400).json({ error: "Message is required" });
     }
 
-    const reply = await getReply(message);
+    const reply = await getReply(message, history || []);
 
     res.json({ reply });
   } catch (error) {

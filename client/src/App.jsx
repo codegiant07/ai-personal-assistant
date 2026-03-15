@@ -6,6 +6,25 @@ import { speak, stopSpeaking } from "./services/tts";
 
 const STATE = { IDLE: "idle", LISTENING: "listening", THINKING: "thinking", SPEAKING: "speaking" };
 
+const STORAGE_KEY = "maya_conversation_history";
+const MAX_LOCAL_MESSAGES = 100;
+
+function loadHistory() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed)) return parsed.slice(-MAX_LOCAL_MESSAGES);
+  } catch { /* corrupted data */ }
+  return [];
+}
+
+function saveHistory(history) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(history.slice(-MAX_LOCAL_MESSAGES)));
+  } catch { /* quota exceeded — silently skip */ }
+}
+
 export default function App() {
   const [avatarState, setAvatarState] = useState(STATE.IDLE);
   const [viseme, setViseme] = useState("viseme_sil");
@@ -16,7 +35,7 @@ export default function App() {
   const [textInput, setTextInput] = useState("");
   const [showTextInput, setShowTextInput] = useState(false);
 
-  const conversationRef = useRef([]);
+  const conversationRef = useRef(loadHistory());
   const isProcessingRef = useRef(false);
   const autoListenRef = useRef(false);
   const avatarStateRef = useRef(STATE.IDLE);
@@ -24,7 +43,6 @@ export default function App() {
   const silenceTimerRef = useRef(null);
   const inputRef = useRef(null);
 
-  // Keep refs in sync with state
   useEffect(() => { autoListenRef.current = autoListen; }, [autoListen]);
   useEffect(() => { avatarStateRef.current = avatarState; }, [avatarState]);
 
@@ -88,10 +106,12 @@ export default function App() {
     setSubtitle("");
 
     conversationRef.current.push({ role: "user", content: text });
+    saveHistory(conversationRef.current);
 
     try {
-      const { reply } = await sendMessage(text);
+      const { reply } = await sendMessage(text, conversationRef.current);
       conversationRef.current.push({ role: "assistant", content: reply });
+      saveHistory(conversationRef.current);
       setSubtitle(reply);
       setAvatarState(STATE.SPEAKING);
 
@@ -118,13 +138,22 @@ export default function App() {
     }
   }, []);
 
-  // Greeting on first load
+  const clearMemory = useCallback(() => {
+    conversationRef.current = [];
+    saveHistory([]);
+    setSubtitle("Memory cleared. Let's start fresh!");
+  }, []);
+
   useEffect(() => {
     if (greetedRef.current) return;
     greetedRef.current = true;
 
+    const hasHistory = conversationRef.current.length > 0;
+    const greeting = hasHistory
+      ? "Hey, welcome back! I remember our last chat. What's on your mind?"
+      : "Hey! I'm Maya. What are you working on today?";
+
     const timer = setTimeout(() => {
-      const greeting = "Hey! Welcome back. What are you working on today?";
       setSubtitle(greeting);
       setAvatarState(STATE.SPEAKING);
       isProcessingRef.current = true;
@@ -213,6 +242,13 @@ export default function App() {
         </Suspense>
 
         <div className="absolute top-4 right-4 z-20 flex items-center gap-2">
+          <button
+            onClick={clearMemory}
+            title="Clear conversation memory"
+            className="px-3 py-1.5 rounded-full text-xs font-medium bg-gray-800/80 text-gray-400 border border-gray-700/50 hover:border-red-500/50 hover:text-red-400 transition-all"
+          >
+            Clear Memory
+          </button>
           <button
             onClick={toggleAutoListen}
             title={autoListen ? "Disable always-listening" : "Enable always-listening"}
